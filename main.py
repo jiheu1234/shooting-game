@@ -9,6 +9,8 @@ import sys
 import pygame as pg
 
 from online import OnlineAccounts
+from result_screen import draw_result
+from combat_feedback import CombatFeedback
 
 from core import Vec, SKILLS, W, H
 from arena import Game, draw_background
@@ -48,6 +50,7 @@ class App:
 
         self.canvas = pg.Surface((W, H))
         self.clock = pg.time.Clock()
+        self.combat_feedback = CombatFeedback(W, H)
 
         # 게임에 포함된 한글 글꼴 사용
         font = ROOT / "assets/fonts/NanumGothic-Regular.ttf"
@@ -287,6 +290,9 @@ class App:
 
     # 이번 기록 저장
     def finish_save(self):
+        if self.saved:
+            return
+        self.previous_best = dict(self.records.best)
         self.new = self.records.save(self.g.stats())
         self.saved = True
 
@@ -537,53 +543,9 @@ class App:
                     3,
                 )
 
-        # 공격력 Lv.5부터 일반 공격을 배트로 표시
-        # 공격력 Lv.0~4는 야구공, Lv.5는 배트
+        # 공격 종류별 표시
         for ball in g.balls:
-            position = self.screen(ball.p)
-
-            if ball.kind == "normal":
-                # 공격력 최대 강화: 배트 이미지
-                if g.skills["power"] >= 5:
-                    self.visuals.draw_bat(
-                        canvas,
-                        ball,
-                        position,
-                    )
-
-                # 최대 강화 전: 야구공 이미지
-                else:
-                    self.visuals.draw_baseball(
-                        canvas,
-                        ball,
-                        position,
-                    )
-
-            else:
-                # 회귀·보스 탄환은 기존 모양 유지
-                color = (
-                    RED
-                    if ball.kind == "debt"
-                    else (232, 158, 247)
-                )
-
-                pg.draw.circle(
-                    canvas,
-                    color,
-                    position,
-                    int(ball.radius),
-                )
-                pg.draw.circle(
-                    canvas,
-                    (160, 74, 84),
-                    position,
-                    int(ball.radius),
-                    1,
-                )
-
-
-
-
+            self.combat_feedback.draw_ball(self, ball)
 
         # 회전 공격체
         for position in g.orbit_positions():
@@ -750,6 +712,7 @@ class App:
 
         # 피해 숫자와 파편
         self.draw_hit_effects()
+        self.combat_feedback.draw_health_warning(self)
 
         # 마우스 조준점
         mouse_x, mouse_y = self.mouse
@@ -878,12 +841,12 @@ class App:
                 f"공격이 되돌아 옵니다  ·  {count}발",
                 (640, 190),
                 28,
-                RED,
+                (255, 90, 205),
                 True,
             )
             pg.draw.rect(
                 canvas,
-                RED,
+                (255, 90, 205),
                 (4, 4, W - 8, H - 8),
                 4,
             )
@@ -1239,66 +1202,7 @@ class App:
 
             # 게임 오버와 최종 결과
             if g.state in ("over", "clear"):
-                self.dim()
-                self.panel((300, 100, 680, 540))
-
-                self.text(
-                    "GAME CLEAR!"
-                    if g.state == "clear"
-                    else "GAME OVER",
-                    (640, 166),
-                    48,
-                    TEAL if g.state == "clear" else RED,
-                    True,
-                )
-
-                record_names = {
-                    "score": "점수",
-                    "survival": "생존",
-                    "level": "레벨",
-                    "kills": "처치",
-                    "stage": "스테이지",
-                }
-
-                message = (
-                    "신기록: "
-                    + ", ".join(
-                        record_names[key]
-                        for key in self.new
-                    )
-                    if self.new
-                    else "이번 플레이 기록"
-                )
-
-                self.text(
-                    message,
-                    (640, 225),
-                    18,
-                    GOLD,
-                    True,
-                )
-                self.draw_stats(g.stats())
-
-                if self.records.error:
-                    self.text(
-                        self.records.error,
-                        (640, 503),
-                        18,
-                        RED,
-                        True,
-                    )
-
-                self.button(
-                    "다시 시작",
-                    (340, 555, 280, 52),
-                    self.start,
-                    True,
-                )
-                self.button(
-                    "메인 메뉴",
-                    (660, 555, 280, 52),
-                    self.to_menu,
-                )
+                draw_result(self)
 
             # ESC 일시정지 메뉴
             elif self.esc or self.focus_pause:

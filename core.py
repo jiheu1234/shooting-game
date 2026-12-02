@@ -1071,7 +1071,7 @@ class Game:
                     amount = 10 if ball.kind == "debt" else 15
 
                     damage_events.append(
-                        (amount, old_position)
+                        (amount, old_position, "빚 탄환" if ball.kind == "debt" else "적 탄환")
                     )
                     continue
 
@@ -1154,7 +1154,7 @@ class Game:
                         else 15 if enemy.boss else 10
                     )
                     damage_events.append(
-                        (amount, enemy.p.copy())
+                        (amount, enemy.p.copy(), "보스 돌진" if dash else "보스 접촉" if enemy.boss else "몬스터 접촉")
                     )
 
                     if dash:
@@ -1167,7 +1167,7 @@ class Game:
 
         # 플레이어 피해·방어막·넉백
         if damage_events and self.invuln <= 0:
-            amount, origin = max(
+            amount, origin, source = max(
                 damage_events,
                 key=lambda event: event[0],
             )
@@ -1197,6 +1197,7 @@ class Game:
 
                 if self.hp <= 0:
                     self.hp = 0
+                    self.death_cause = source
                     self.state = "over"
                     self.choices = []
                     self.pending = 0
