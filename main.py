@@ -1451,7 +1451,7 @@ class App:
 
 # 게임 실행 준비
 async def main():
-    # 웹에서는 PC용 오프닝을 건너뛰고 메뉴 실행
+    # 웹에서는 오프닝 재생 후 메인 메뉴로 이동
     if sys.platform == "emscripten":
         from platform import window
 
@@ -1491,6 +1491,24 @@ async def main():
             })();
         """)
 
+        from story import web_scene
+
+        try:
+            if not await web_scene.play():
+                return
+        finally:
+            # 연출 이미지와 표시 캐시는 오프닝 후 해제합니다.
+            web_scene.CHARACTER_RENDER_CACHE.clear()
+            web_scene.P1_SPRITES.clear()
+            web_scene.P23_SPRITES.clear()
+            web_scene.BG_IMAGES.clear()
+            web_scene.SFX.clear()
+            web_scene.BAT_CUT_IMG = None
+
+        app.window = pg.display.get_surface()
+        pg.display.set_caption("게임 이름 미정 | 학교 슈팅 서바이벌")
+        pg.mouse.set_visible(True)
+        app.clock.tick(0)
         await app.run()
         return
 
