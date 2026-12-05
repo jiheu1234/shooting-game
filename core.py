@@ -146,6 +146,7 @@ class Medkit:
 class Game:
     # 새 게임 초기화
     def __init__(self, seed=None):
+        self.audio_events = []
         self.rng = random.Random(seed)
 
         # 플레이어와 성장
@@ -277,6 +278,7 @@ class Game:
         while self.xp >= self.need:
             self.xp -= self.need
             self.level += 1
+            self.audio_events.append("levelup")
 
             if all(value == 5 for value in self.skills.values()):
                 self.bonus_hp += 10
@@ -359,7 +361,6 @@ class Game:
             Vec(-670, self.rng.uniform(-360, 360)),
             Vec(670, self.rng.uniform(-360, 360)),
         ]
-
         return self.p + positions[self.rng.randrange(4)]
 
     # 몬스터와 보스 생성
@@ -422,6 +423,7 @@ class Game:
             self.shots += count
 
         self.shot_cd = 0.4 - 0.04 * self.skills["haste"]
+        self.audio_events.append("attack")
 
     # 폭발 피해
     def explosion(self, position):
@@ -431,6 +433,7 @@ class Game:
             return
 
         radius = 30 + 10 * level
+        self.audio_events.append("blast")
 
         self.effects.append(
             (
@@ -526,6 +529,7 @@ class Game:
                     and first.hp > 0
                 ):
                     self.hurt(first, self.power)
+                    self.audio_events.append("chain")
 
                     if self.skills["blast"] == 5:
                         self.explosion(first.p)
@@ -547,6 +551,7 @@ class Game:
                     0.16,
                 )
             )
+            self.audio_events.append("chain")
 
             self.hurt(target, self.power)
 
@@ -638,6 +643,7 @@ class Game:
         if self.debt_phase == "count":
             if self.debt_timer >= 3:
                 self.debt_phase = "warning"
+                self.audio_events.append("warning")
                 self.debt_timer = 0
 
         # 1초 경고 후 회귀 탄환 생성
@@ -1142,35 +1148,22 @@ class Game:
             distance = delta.length()
 
             if distance <= 12 + enemy.radius + 0.1:
-                dash = (
-                    enemy.boss
-                    and self.boss_mode == "dash"
-                )
-
+                dash = (enemy.boss and self.boss_mode == "dash")
                 if not dash or not self.dash_hit:
-                    amount = (
-                        25
-                        if dash
-                        else 15 if enemy.boss else 10
-                    )
+                    amount = (25 if dash else 15 if enemy.boss else 10)
                     damage_events.append(
-                        (amount, enemy.p.copy(), "보스 돌진" if dash else "보스 접촉" if enemy.boss else "몬스터 접촉")
-                    )
+                    (amount, enemy.p.copy(), "보스 돌진" if dash else "보스 접촉" if enemy.boss else "몬스터 접촉"))
 
                     if dash:
                         self.dash_hit = True
 
-                self.p = (
-                    enemy.p
-                    + delta.unit() * (12 + enemy.radius)
-                )
+                self.p = (enemy.p + delta.unit() * (12 + enemy.radius))
 
         # 플레이어 피해·방어막·넉백
         if damage_events and self.invuln <= 0:
             amount, origin, source = max(
                 damage_events,
-                key=lambda event: event[0],
-            )
+                key=lambda event: event[0],)
             self.invuln = 0.5
 
             if self.shield:
@@ -1179,20 +1172,17 @@ class Game:
 
             else:
                 actual_damage = math.ceil(
-                    amount * (1 - 0.05 * self.skills["armor"])
-                )
+                    amount * (1 - 0.05 * self.skills["armor"]))
 
                 self.hp -= actual_damage
                 self.player_hit_until = self.time + 0.16
                 self.show_hit(
                     self.p,
                     actual_damage,
-                    player=True,
-                )
+                    player=True,)
 
                 self.knock = (
-                    (self.p - origin).unit() * (40 / 0.15)
-                )
+                    (self.p - origin).unit() * (40 / 0.15))
                 self.knock_time = 0.15
 
                 if self.hp <= 0:
@@ -1206,8 +1196,7 @@ class Game:
         self.enemies = [
             enemy
             for enemy in self.enemies
-            if enemy.hp > 0
-        ]
+            if enemy.hp > 0]
 
         # 경험치 구슬 추적과 획득
         remaining_orbs = []

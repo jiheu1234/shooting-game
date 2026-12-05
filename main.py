@@ -11,6 +11,8 @@ import pygame as pg
 from online import OnlineAccounts
 from result_screen import draw_result
 from combat_feedback import CombatFeedback
+from skin_ui import GameSkin
+from game_audio import GameAudio
 
 from core import Vec, SKILLS, W, H
 from arena import Game, draw_background
@@ -59,6 +61,8 @@ class App:
             size: pg.font.Font(str(font), size)
             for size in (16, 18, 20, 24, 28, 36, 48, 72)
         }
+
+        self.skin = GameSkin(ROOT / "assets/skin")
 
         # 플레이어 PNG
         self.sprites = {}
@@ -150,6 +154,7 @@ class App:
 
         self.settings_back = "menu"
         self.volume = [100, 100, 100]
+        self.audio = GameAudio(ROOT / "assets/audio")
 
         self.last_move = Vec()
         self.facing = 1
@@ -246,25 +251,7 @@ class App:
 
     # 버튼 표시와 클릭 등록
     def button(self, label, rect, action, accent=False):
-        rect = pg.Rect(rect)
-        hover = rect.collidepoint(self.mouse)
-
-        if hover:
-            color = (43, 83, 91)
-        elif accent:
-            color = (30, 62, 70)
-        else:
-            color = (27, 42, 57)
-
-        self.panel(rect, color)
-        self.text(
-            label,
-            rect.center,
-            24,
-            TEAL if accent else INK,
-            True,
-        )
-        self.buttons.append((rect, action))
+        self.skin.draw_button(self, label, rect, action, accent)
 
     # 새 게임 시작
     def start(self):
@@ -462,68 +449,17 @@ class App:
         # 일반 청크 또는 보스전 옥상
         draw_background(self)
 
-        # 구급상자
+        # 아이템과 몬스터: 표시만 스킨으로 교체
         for medkit in g.medkits:
-            if not medkit.available:
-                continue
-
-            x, y = self.screen(medkit.p)
-
-            pg.draw.rect(
-                canvas,
-                (227, 238, 229),
-                (x - 12, y - 12, 24, 24),
-                border_radius=4,
-            )
-            pg.draw.rect(
-                canvas,
-                (209, 80, 93),
-                (x - 3, y - 8, 6, 16),
-            )
-            pg.draw.rect(
-                canvas,
-                (209, 80, 93),
-                (x - 8, y - 3, 16, 6),
-            )
-
-        # 경험치 구슬
+            if medkit.available:
+                self.skin.draw_medkit(self, medkit)
         for orb in g.orbs:
-            if orb.xp < 20:
-                color = TEAL
-            elif orb.xp < 50:
-                color = (99, 170, 255)
-            elif orb.xp < 100:
-                color = (185, 126, 251)
-            else:
-                color = GOLD
-
-            pg.draw.circle(
-                canvas,
-                color,
-                self.screen(orb.p),
-                orb.radius,
-            )
-            pg.draw.circle(
-                canvas,
-                (222, 255, 241),
-                self.screen(orb.p),
-                2,
-            )
-
-                # 스테이지별 몬스터와 최종 보스 표시
+            self.skin.draw_orb(self, orb)
         for enemy in g.enemies:
             if enemy.hp <= 0:
                 continue
-
             position = self.screen(enemy.p)
-
-            self.enemy_skins.draw(
-                canvas,
-                enemy,
-                position,
-                g.stage,
-                g.time,
-            )
+            self.skin.draw_enemy(self, enemy, position)
 
             # 보스 돌진 조준선
             if enemy.boss and g.boss_mode == "aim":
@@ -935,7 +871,7 @@ class App:
                 24,
             )
             self.button(
-                "−",
+                "-",
                 (745, y - 5, 60, 42),
                 lambda i=index: self.change_volume(i, -10),
             )
@@ -946,7 +882,7 @@ class App:
             )
 
         self.text(
-            "음원 미포함: 음량은 현재 소리에 영향을 주지 않습니다.",
+            self.audio.message,
             (350, 426),
             18,
             MUTED,
@@ -1039,60 +975,7 @@ class App:
 
         # 메인 메뉴
         if self.page == "menu":
-            self.text(
-                "게임 이름 미정",
-                (640, 140),
-                72,
-                INK,
-                True,
-            )
-            self.text(
-                "문구 추천.",
-                (640, 209),
-                24,
-                GOLD,
-                True,
-            )
-            self.text(
-                "학교 테마 슈팅 게임",
-                (640, 249),
-                20,
-                MUTED,
-                True,
-            )
-
-            menu_items = [
-                ("게임 시작" if self.accounts.access_token else "게스트로 게임 시작", self.start),
-                (
-                    "내 계정 기록" if self.accounts.access_token else "이 기기의 기록",
-                    lambda: setattr(self, "page", "records"),
-                ),
-                ("설정", self.open_settings),
-                (
-                    "계정 · 온라인 상태",
-                    lambda: setattr(self, "page", "account"),
-                ),
-                (
-                    "종료",
-                    lambda: setattr(self, "running", False),
-                ),
-            ]
-
-            for index, (label, action) in enumerate(menu_items):
-                self.button(
-                    label,
-                    (440, 302 + index * 64, 400, 50),
-                    action,
-                    index == 0,
-                )
-
-            self.text(
-                (self.accounts.records.status if self.accounts.records else "게스트 · 이 기기의 기록"),
-                (640, 668),
-                18,
-                MUTED,
-                True,
-            )
+            self.skin.draw_menu(self)
 
         # 게스트 기록
         elif self.page == "records":
@@ -1254,9 +1137,10 @@ class App:
                     x = 145 + column * 535
                     y = 182 + row * 44
 
+                    self.skin.icon(self, key, (x, y - 5), 32)
                     self.text(
                         f"{name}  {g.skills[key]} / 5",
-                        (x, y),
+                        (x + 44, y),
                         20,
                         TEAL if g.skills[key] else MUTED,
                     )
@@ -1271,54 +1155,7 @@ class App:
 
             # 레벨업 선택
             elif g.choices:
-                self.dim()
-
-                self.text(
-                    f"LEVEL {g.level}  ·  강화 선택",
-                    (640, 205),
-                    36,
-                    TEAL,
-                    True,
-                )
-                self.text(
-                    "전투 일시정지 · 1 / 2 / 3 또는 클릭",
-                    (640, 254),
-                    20,
-                    MUTED,
-                    True,
-                )
-
-                for index, key in enumerate(g.choices):
-                    x = 105 + index * 365
-
-                    self.panel((x, 310, 340, 230))
-                    self.text(
-                        SKILLS[key][0],
-                        (x + 170, 355),
-                        28,
-                        INK,
-                        True,
-                    )
-                    self.text(
-                        f"Lv.{g.skills[key]} → Lv.{g.skills[key] + 1}",
-                        (x + 170, 398),
-                        24,
-                        GOLD,
-                        True,
-                    )
-                    self.text(
-                        SKILLS[key][1],
-                        (x + 170, 440),
-                        16,
-                        MUTED,
-                        True,
-                    )
-                    self.button(
-                        f"{index + 1}  선택",
-                        (x + 30, 475, 280, 45),
-                        lambda i=index: g.choose(i),
-                        True,
-                    )
+                self.skin.draw_choices(self)
 
             # 스테이지 클리어
             elif g.state == "stage_clear":
@@ -1420,6 +1257,7 @@ class App:
 
             self.events()
             self.update(dt)
+            self.audio.update(self)
             self.draw()
 
             count += 1
@@ -1444,8 +1282,7 @@ class App:
         if screenshot:
             pg.image.save(self.canvas, screenshot)
 
-        pg.quit()
-
+        self.audio.close()
         pg.quit()
 
 

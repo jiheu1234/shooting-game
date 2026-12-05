@@ -1,0 +1,52 @@
+{
+  "boss": {
+    "file": "boss.bin",
+    "mime": "audio/mpeg",
+    "kind": "music"
+  },
+  "blast": {
+    "file": "blast.bin",
+    "mime": "audio/mpeg",
+    "kind": "sfx"
+  },
+  "levelup": {
+    "file": "levelup.bin",
+    "mime": "audio/mp4",
+    "kind": "sfx"
+  },
+  "stage1": {
+    "file": "stage1.bin",
+    "mime": "audio/mpeg",
+    "kind": "music"
+  },
+  "chain": {
+    "file": "chain.bin",
+    "mime": "audio/mp4",
+    "kind": "sfx"
+  },
+  "stage3": {
+    "file": "stage3.bin",
+    "mime": "audio/mpeg",
+    "kind": "music"
+  },
+  "stage2": {
+    "file": "stage2.bin",
+    "mime": "audio/mpeg",
+    "kind": "music"
+  },
+  "lobby": {
+    "file": "lobby.bin",
+    "mime": "audio/mpeg",
+    "kind": "music"
+  },
+  "warning": {
+    "file": "warning.bin",
+    "mime": "audio/mp4",
+    "kind": "sfx"
+  },
+  "attack": {
+    "file": "attack.bin",
+    "mime": "audio/mp4",
+    "kind": "sfx"
+  }
+}

@@ -1,0 +1,16 @@
+스킨 적용 방법
+
+현재 shcool_shooting2 폴더를 기준으로 적용합니다.
+1. main.py와 core.py는 기존 파일을 교체합니다.
+2. skin_ui.py는 main.py 옆에 새로 넣습니다.
+3. assets 안의 skin 폴더만 게임의 기존 assets 폴더 안에 넣습니다.
+   기존 assets 전체를 지우거나 교체하지 마세요.
+4. 파일 저장 후 기존 서버에서 Control+C를 누르고 다시 실행합니다.
+   ./.venv/bin/python -m pygbag --width 1280 --height 720 .
+5. Chrome에서 Command+Shift+R로 새로고침합니다.
+
+포함 내용: 메인 메뉴 배경과 로고, 버튼 3종, 강화 아이콘 18종,
+경험치 3종, 회복 아이템, 보스 돌진 스킨.
+main.py는 현재 게임의 로그인/기록/결과 화면/웹 오프닝 연결을 유지합니다.
+core.py는 905줄 끝의 잘못 붙은 '몬스터 추'만 제거했습니다.
+사운드 파일은 포함하지 않습니다. 기존 story/web_scene.py도 교체하지 않습니다.
